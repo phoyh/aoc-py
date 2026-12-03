@@ -17,17 +17,17 @@ class PSet(TPSet):
 
 	# OVERRIDE
 
-	def __and__(self, other: TPSet | list[P]) -> PSet:
+	def __and__(self, other: TPSet | list[P] | set[P]) -> PSet:
 		if isinstance(other, list):
 			other = set(other)
 		return PSet(set.__and__(self, other))
 
-	def __or__(self, other: TPSet | list[P]) -> PSet:
+	def __or__(self, other: TPSet | list[P] | set[P]) -> PSet:
 		if isinstance(other, list):
 			other = set(other)
 		return PSet(set.__or__(self, other))
 
-	def __sub__(self, other: TPSet | list[P]) -> PSet:
+	def __sub__(self, other: TPSet | list[P] | set[P]) -> PSet:
 		if isinstance(other, list):
 			other = set(other)
 		return PSet(set.__sub__(self, other))
@@ -37,8 +37,8 @@ class PSet(TPSet):
 
 	# DIMENSIONS
 
-	def max_by_dim(self) -> list[int]:
-		return [max(p) for p in zip(*self)]
+	def max_by_dim(self) -> P:
+		return P((max(p) for p in zip(*self)))
 
 	def minmax_by_dim(self) -> list[tuple[int, int]]:
 		return [(min(p), max(p)) for p in zip(*self)]
@@ -46,8 +46,8 @@ class PSet(TPSet):
 	def range_by_dim(self) -> list[range]:
 		return [range(mi, ma + 1) for mi, ma in self.minmax_by_dim()]
 
-	def size_by_dim(self) -> list[int]:
-		return [ma - mi + 1 for mi, ma in self.minmax_by_dim()]
+	def size_by_dim(self) -> P:
+		return P((ma - mi + 1 for mi, ma in self.minmax_by_dim()))
 
 	# DERIVE NEW POINTSET
 

@@ -56,7 +56,7 @@ class PDict(dict[P, TV]):
 	
 	# DIMENSIONS (FACADE FOR KEY SETS)
 
-	def max_by_dim(self) -> list[int]:
+	def max_by_dim(self) -> P:
 		return self.keys().max_by_dim()
 
 	def minmax_by_dim(self) -> list[tuple[int, int]]:
@@ -65,7 +65,7 @@ class PDict(dict[P, TV]):
 	def range_by_dim(self) -> list[range]:
 		return self.keys().range_by_dim()
 
-	def size_by_dim(self) -> list[int]:
+	def size_by_dim(self) -> P:
 		return self.keys().size_by_dim()
 
 	# EXTENSIONS
