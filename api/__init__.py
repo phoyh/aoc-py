@@ -9,3 +9,4 @@ from .pointlist import PList
 from .pointset import PSet
 from .reldict import RDict
 from .relset import RSet
+from .z3typed import Tz3

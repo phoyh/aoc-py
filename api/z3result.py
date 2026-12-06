@@ -6,7 +6,7 @@ def get_model_var_value(model: z3.ModelRef, int_var: z3.ExprRef) -> int:
 ########## Solver ##########
 
 def all_int_tuples(s: z3.Solver, int_variables: tuple[z3.ArithRef, ...]) \
-		-> set[tuple[int]]:
+		-> set[tuple[int, ...]]:
 	"""
 	Each solution vector of the result set has the same ordering as int_variables.
 

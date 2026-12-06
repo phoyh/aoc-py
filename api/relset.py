@@ -32,7 +32,10 @@ class RSet(TRSet):
 		"""
 		if isinstance(other, set):
 			other = {k: set() for k in other - self.keys()}
-		return RSet(dict.__or__(self, other))
+		result = RSet(self)
+		for k, vals in other.items():
+			result[k] |= vals
+		return result
 
 	def copy(self) -> RSet:
 		"""
