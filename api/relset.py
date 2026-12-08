@@ -1,6 +1,4 @@
 from __future__ import annotations
-import operator as op
-import functools as ft
 import igraph as ig
 import networkx as nx
 
@@ -8,7 +6,7 @@ from .graph import Vertix
 
 TRSet = dict[Vertix, set[Vertix]]
 
-class RSet(TRSet):
+class RSet(TRSet[Vertix]):
 	"""
 	Defines directed, unattributed relationship R between vertices.
 
@@ -21,12 +19,12 @@ class RSet(TRSet):
 
 	# OVERRIDE
 
-	def __getitem__(self, key) -> set[Vertix]: # type: ignore
+	def __getitem__(self, key: Vertix) -> set[Vertix]:
 		if key not in self:
 			self[key] = set()
 		return dict.__getitem__(self, key)
 
-	def __or__(self, other: TRSet | set[Vertix]) -> RSet:
+	def __or__(self, other: TRSet[Vertix] | set[Vertix]) -> RSet[Vertix]:
 		"""
 		Also accepts vertix set as operand (those vertices assumed to have no TO)
 		"""
@@ -37,7 +35,7 @@ class RSet(TRSet):
 			result[k] |= vals
 		return result
 
-	def copy(self) -> RSet:
+	def copy(self) -> RSet[Vertix]:
 		"""
 		Also clones the respective sets.
 		"""
@@ -45,7 +43,7 @@ class RSet(TRSet):
 
 	# OTHERS
 
-	def reverse(self) -> RSet:
+	def reverse(self) -> RSet[Vertix]:
 		"""
 		Swaps FROM and TO: R(x, y) to R(y, x).
 
@@ -59,7 +57,7 @@ class RSet(TRSet):
 		})
 
 	def topologic_order(self, is_predecessors_by: bool = False) \
-			-> list[Vertix]: # type: ignore
+			-> list[Vertix]:
 		"""
 		R is interpreted as 'successors_by' if 'is_predecessors_by' is not set.
 
@@ -68,7 +66,7 @@ class RSet(TRSet):
 		Must not be called if R contains cycles.
 		"""
 		predecessors_by = self.copy() | self.vertices() if is_predecessors_by else self.reverse()
-		result = []
+		result: list[Vertix] = []
 		while (v := next((t for t, f in predecessors_by.items() if not f), None)) is not None:
 			result.append(v)
 			del predecessors_by[v]
@@ -79,7 +77,7 @@ class RSet(TRSet):
 			assert False, [(t, f) for t, f in predecessors_by.items() if f]
 		return result
 
-	def transitive_closure(self) -> RSet:
+	def transitive_closure(self) -> RSet[Vertix]:
 		result = self.copy()
 		for thro in self:
 			for fro in self:
@@ -87,20 +85,20 @@ class RSet(TRSet):
 					result[fro] |= result[thro]
 		return result
 
-	def vertices(self) -> set[Vertix]: # type: ignore
-		return ft.reduce(op.or_, self.values(), self.keys())
+	def vertices(self) -> set[Vertix]:
+		return set(self).union(*self.values())
 
 	# IMPORT / EXPORT
 
 	@staticmethod
-	def from_dictlist(dict_with_lists: dict[Vertix, list[Vertix]]) -> RSet:
+	def from_dictlist(dict_with_lists: dict[Vertix, list[Vertix]]) -> RSet[Vertix]:
 		"""
 		Converts a dict with lists to a dict with sets (=RSet).
 		"""
 		return RSet({k: set(v) for k, v in dict_with_lists.items()})
 
 	@staticmethod
-	def from_list(l: list[tuple[Vertix, Vertix]] | list[list[Vertix]]) -> RSet:
+	def from_list(l: list[tuple[Vertix, Vertix]] | list[list[Vertix]]) -> RSet[Vertix]:
 		"""
 		Converts a list of 2d-tuples or 2e-lists to a dict with sets (=RSet).
 		It combines the right side of all tuples/lists that share the same key (=left).

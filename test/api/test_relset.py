@@ -5,6 +5,15 @@ def test_default():
 	rel['A'].add(5)
 	assert 5 in rel['A']
 
+def test_vertices():
+	rel = RSet({1: {2, 3}, 4: set()})
+	assert rel.vertices() == {1, 2, 3, 4}
+
+def test_vertices_empty():
+	result = RSet().vertices()
+	assert isinstance(result, set)
+	assert not result
+
 def test_topologic_order_succ():
 	succ_by = RSet({
 		1: {5, 4},

@@ -10,7 +10,7 @@ TV = TypeVar('TV')
 
 TRDict = dict[Vertix, dict[Vertix, TV]]
 
-class RDict(TRDict):
+class RDict(TRDict[Vertix, TV]):
 	"""
 	Defines directed, attributed relationship R between vertices.
 
@@ -26,12 +26,12 @@ class RDict(TRDict):
 
 	# OVERRIDE
 
-	def __getitem__(self, key) -> dict[Vertix, TV]: # type: ignore
+	def __getitem__(self, key: Vertix) -> dict[Vertix, TV]:
 		if key not in self:
-			self[key] = defaultdict(int)
+			self[key] = defaultdict(int) # type: ignore
 		return dict.__getitem__(self, key)
 
-	def __or__(self, other: TRDict | set[Vertix]) -> RDict:
+	def __or__(self, other: TRDict[Vertix, TV] | set[Vertix]) -> RDict[Vertix, TV]:
 		"""
 		Also accepts vertix set as operand (those vertices assumed to have no TO).
 
@@ -44,10 +44,12 @@ class RDict(TRDict):
 				for v in vertices
 			})
 		if isinstance(other, set):
-			other = {k: defaultdict(int) for k in other - set(self.keys())}
+			keys = other - self.keys()
+			missing: TRDict[Vertix, TV] = {k: defaultdict(int) for k in keys} # type: ignore
+			return RDict(dict.__or__(self, missing))
 		return RDict(dict.__or__(self, other))
 
-	def copy(self) -> RDict:
+	def copy(self) -> RDict[Vertix, TV]:
 		"""
 		Also clones the respective dictionaries.
 		"""
@@ -55,19 +57,20 @@ class RDict(TRDict):
 
 	# RSET
 
-	def to_set(self) -> RSet:
+	def to_set(self) -> RSet[Vertix]:
 		res = RSet({
 			k: set(v.keys())
 			for k, v in self.items()
 		})
 		return res
 
-	def vertices(self) -> set[Vertix]: # type: ignore
+	def vertices(self) -> set[Vertix]:
 		return self.to_set().vertices()
 	
 	# OTHERS
 
-	def contract_forwarders(self, merge_attribs: Callable[[TV, TV, TV | None], TV]) -> RDict:
+	def contract_forwarders(self, merge_attribs: Callable[[TV, TV, TV | None], TV]) \
+			-> RDict[Vertix, TV]:
 		"""
 		Removes forwarding vertices (and their edges).
 		A forwarding vertix only has two neighbors (either directed or undirected).
@@ -110,7 +113,7 @@ class RDict(TRDict):
 					vertices.remove(p)
 		return res | vertices
 
-	def reverse(self) -> RDict:
+	def reverse(self) -> RDict[Vertix, TV]:
 		"""
 		Swaps FROM and TO: R(x, y) to R(y, x) while maintaining attributation.
 
@@ -126,7 +129,7 @@ class RDict(TRDict):
 	# IMPORT / EXPORT
 
 	@staticmethod
-	def from_list(l: list[tuple[Vertix, Vertix, TV]] | list[list[Vertix | TV]]) -> RDict:
+	def from_list(l: list[tuple[Vertix, Vertix, TV]] | list[list[Vertix | TV]]) -> RDict[Vertix, TV]:
 		"""
 		Converts a list of 3d-tuples or 3e-lists (structure: < FROM , TO , ATTRIB >)
 		to a dict (key=from) of dicts (key=to) of value attrib.
