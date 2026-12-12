@@ -22,7 +22,28 @@ def shortest_prefix(code: str) -> str:
 			for cl in colors:
 				deque.append(todo, candidate + cl)
 
+def shortest_prefix_len_by_fixture_sets(code: str) -> int:
+	prefix_len = 1
+	while prefix_len < len(code):
+		fixtures_by_group = [
+			{
+				code[i]
+				for i in range(i_start, len(code), prefix_len)
+				if code[i] != '?'
+			}
+			for i_start in range(0, prefix_len)
+		]
+		if all(len(f) <= 1 for f in fixtures_by_group):
+			return prefix_len
+		prefix_len += 1
+	return prefix_len
+
 def test_first():
 	codes = file.lines('2026/04_ex')
 	result = sum(len(shortest_prefix(c)) for c in codes)
 	assert 16 == result
+
+def test_second():
+	codes = file.lines('2026/04_ex')
+	result = shortest_prefix_len_by_fixture_sets(''.join(codes))
+	assert 29 == result
