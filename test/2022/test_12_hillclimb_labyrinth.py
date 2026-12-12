@@ -12,9 +12,8 @@ def get_paths_altitudes_start():
 	g[end] = 'z'
 	altitude_by_point = {p: ord(h) for p, h in g.items()}
 	path_from = graph.dijkstra_to_all(
-		end,
-		lambda c: get_predecessors(altitude_by_point, c),
-		lambda *_: 1
+		start=end,
+		neighbors=lambda c: get_predecessors(altitude_by_point, c)
 	)
 	return (path_from, altitude_by_point, start)
 

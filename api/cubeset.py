@@ -2,11 +2,14 @@ from __future__ import annotations
 import itertools as it
 import functools as ft
 import operator as op
+from typing import Callable
 
 class CubeSet:
-	def __init__(self, cubes: list[Cube] | None = None):
+	def __init__(self, cubes: list[Cube] | None = None, auto_normalize: bool = True):
 		self.__cubes = [c.copy() for c in cubes] if cubes else []
-		self.__normalize()
+		self.__auto_normalize = auto_normalize
+		if auto_normalize:
+			self.normalize()
 
 	# PRIVATE
 
@@ -70,15 +73,28 @@ class CubeSet:
 						has_changed = True
 				self.__cubes += [c]
 
-	def __normalize(self):
-		self.__cubes = [c for c in self.__cubes if len(c) > 0]
-		if len(self.__cubes) == 0:
-			return
-		dim_num = len(self.__cubes[0].get_intervals())
-		if any(len(c.get_intervals()) != dim_num for c in self.__cubes):
-			return
-		self.__remove_intersections()
-		self.__merge_adjacent()
+	def __normalize_1d(self):
+		ivs = [
+			c.get_intervals()[0]
+		    for c in self.__cubes
+		    if len(c)
+		]
+		sorted_ivs = sorted(ivs)
+		idx_sorted = 0
+		new_ivs = []
+		while idx_sorted < len(sorted_ivs):
+			a, b = sorted_ivs[idx_sorted]
+			idx_sorted += 1
+			found = True
+			while idx_sorted < len(sorted_ivs) and found:
+				a2, b2 = sorted_ivs[idx_sorted]
+				if a2 <= b + 1:
+					b = max(b, b2)
+					idx_sorted += 1
+				else:
+					found = False
+			new_ivs.append((a, b))
+		self.__cubes = [Cube([iv]) for iv in new_ivs]
 
 	# OVERRIDE
 
@@ -87,28 +103,42 @@ class CubeSet:
 		return '[ ' + ' ] , [ '.join(sorted(cube_strs)) + ' ]'
 	
 	def __len__(self):
+		"""
+		Returns the total number of points contained in all cubes of the set.
+		Normalizes if not auto-normalized.
+		"""
+		if not self.__auto_normalize:
+			self.normalize()
 		return sum(len(c) for c in self.__cubes)
 	
 	def __or__(self, param: Cube | CubeSet) -> CubeSet:
 		if isinstance(param, Cube):
-			param = CubeSet([param])
-		return CubeSet(self.__cubes + param.get_cubes())
+			param_cubes = [param]
+		else:
+			param_cubes = param.get_cubes()
+		return CubeSet(self.__cubes + param_cubes, auto_normalize = self.__auto_normalize)
 	
 	def __and__(self, param: CubeSet | Cube) -> CubeSet:
 		if isinstance(param, Cube):
-			param = CubeSet([param])
-		return CubeSet([c1 & c2 for c1 in self.__cubes for c2 in param.get_cubes()])
+			param_cubes = [param]
+		else:
+			param_cubes = param.get_cubes()
+		return CubeSet(
+			[c1 & c2 for c1 in self.__cubes for c2 in param_cubes],
+			auto_normalize = self.__auto_normalize
+		)
 
 	def __sub__(self, param: CubeSet | Cube) -> CubeSet:
 		if len(self.__cubes) == 0:
-			return CubeSet([])
+			return CubeSet([], auto_normalize = self.__auto_normalize)
 		dim_num = len(self.__cubes[0].get_intervals())
 		if isinstance(param, Cube):
-			param = CubeSet([param])
-		param_cubes = param.get_cubes()
-		if not isinstance(param, CubeSet) or len(param_cubes) == 0 \
+			param_cubes = [param]
+		else:
+			param_cubes = param.get_cubes()
+		if len(param_cubes) == 0 \
 				or dim_num != len(param_cubes[0].get_intervals()):
-			return CubeSet(self.__cubes)
+			return CubeSet(self.__cubes, auto_normalize = self.__auto_normalize)
 		cubes = []
 		for c in self.__cubes:
 			subcubes = [c]
@@ -118,7 +148,7 @@ class CubeSet:
 				for minuend in last_subcubes:
 					subcubes += self.__remove_intersections_subtract(minuend, subtrahend)
 			cubes += subcubes
-		return CubeSet(cubes)
+		return CubeSet(cubes, auto_normalize = self.__auto_normalize)
 	
 	def __contains__(self, param: TP | Cube | CubeSet) -> bool:
 		if not isinstance(param, tuple):
@@ -134,12 +164,28 @@ class CubeSet:
 		"""
 		You'll never need this as a cube does not offer any method that has side effects
 		"""
-		return CubeSet(self.get_cubes())
+		return CubeSet(self.get_cubes(), auto_normalize = self.__auto_normalize)
 
 	# OTHER FUNCTIONALITY
 
+	def apply_fn(self, fn: Callable[[list[tuple[int, int]]], list[tuple[int, int]]]) -> CubeSet:
+		return CubeSet([c.apply_fn(fn) for c in self.__cubes], auto_normalize=self.__auto_normalize)
+
 	def get_cubes(self) -> list[Cube]:
 		return [*self.__cubes]
+
+	def normalize(self):
+		self.__cubes = [c for c in self.__cubes if len(c) > 0]
+		if len(self.__cubes) == 0:
+			return
+		dim_num = len(self.__cubes[0].get_intervals())
+		if any(len(c.get_intervals()) != dim_num for c in self.__cubes):
+			return
+		if dim_num == 1:
+			self.__normalize_1d()
+		else:
+			self.__remove_intersections()
+			self.__merge_adjacent()
 
 	def split(self, dim_index: int, lower_equal_value: int) -> tuple[CubeSet, CubeSet]:
 		"""
@@ -156,7 +202,10 @@ class CubeSet:
 				lefts.append(left)
 			if right:
 				rights.append(right)
-		return CubeSet(lefts), CubeSet(rights)
+		return (
+			CubeSet(lefts, auto_normalize = self.__auto_normalize),
+			CubeSet(rights, auto_normalize = self.__auto_normalize)
+		)
 
 	# IMPORT / EXPORT
 

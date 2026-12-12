@@ -32,5 +32,6 @@
 		"--disable=too-many-arguments",
 		"--disable=too-many-function-args",
 		"--disable=multiple-statements",
-	]
+	],
+	"python-envs.defaultEnvManager": "ms-python.python:venv"
 }

@@ -13,7 +13,7 @@ def test_str():
 		'[ 2 -> 5 | 3 -> 4 | -8 -> -6 ] , ' + \
 		'[ 4 -> 6 | 1 -> 3 | -3 -> -2 ]'
 
-def test_normalize():
+def test_auto_normalize():
 	assert str(cs12_w_intersection) == \
 		'[ 2 -> 5 | 3 -> 4 | -8 -> -6 ] , ' + \
 		'[ 4 -> 5 | 1 -> 2 | -7 ] , ' + \
@@ -49,6 +49,34 @@ def test_union():
 
 def test_union_cube():
 	assert str(cs12_w_intersection | c2) == str(cs12_w_intersection)
+
+### NORMALIZATION
+
+def test_no_auto_normalize():
+	cs12_w_intersection_wo_normalize = CubeSet([c1, c2], auto_normalize = False)
+	assert str(cs12_w_intersection_wo_normalize) == \
+		'[ 2 -> 5 | 3 -> 4 | -8 -> -6 ] , ' + \
+		'[ 4 -> 6 | 1 -> 3 | -7 ]'
+	cs12_w_intersection_wo_normalize.normalize()
+	assert str(cs12_w_intersection_wo_normalize) == \
+		'[ 2 -> 5 | 3 -> 4 | -8 -> -6 ] , ' + \
+		'[ 4 -> 5 | 1 -> 2 | -7 ] , ' + \
+		'[ 6 | 1 -> 3 | -7 ]'
+
+def test_normalize_1d_disjoint():
+	assert str(CubeSet([Cube([(1, 1)]), Cube([(3, 5)])])) == '[ 1 ] , [ 3 -> 5 ]'
+
+def test_normalize_1d_adjacent():
+	assert str(CubeSet([Cube([(1, 1)]), Cube([(2, 2)])])) == '[ 1 -> 2 ]'
+
+def test_normalize_1d_3intersecting():
+	assert str(CubeSet([
+		Cube([(-3, -2)]),
+		Cube([(10, 10)]),
+		Cube([(5, 8)]),
+		Cube([(1, 3)]),
+		Cube([(2, 5)])
+	])) == '[ -3 -> -2 ] , [ 1 -> 8 ] , [ 10 ]'
 
 ### OTHER FUNCTIONALITY
 

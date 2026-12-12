@@ -40,9 +40,8 @@ def test_dijkstra_all_to_all():
 def test_dijkstra_to_all():
 	altitude, end, start = get_altitude_start_end()
 	paths = graph.dijkstra_to_all(
-		start,
-		lambda c: get_predecessors(altitude, c),
-		lambda *_: 1
+		start=start,
+		neighbors=lambda c: get_predecessors(altitude, c)
 	)
 	cost, path = paths[end]
 	assert 31 == cost

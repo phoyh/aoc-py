@@ -1,6 +1,7 @@
 from __future__ import annotations
 import itertools as it
 import math
+from typing import Callable
 
 class Cube:
 	def __init__(self, intervals_by_dimension: list[tuple[int, int]]):
@@ -59,6 +60,9 @@ class Cube:
 		return Cube(self.__iv)
 
 	# CUSTOM METHODS
+
+	def apply_fn(self, fn: Callable[[list[tuple[int, int]]], list[tuple[int, int]]]) -> Cube:
+		return Cube(fn(self.get_intervals())) # fn works on copy
 
 	def get_intervals(self) -> list[tuple[int, int]]:
 		return self.__iv.copy()
